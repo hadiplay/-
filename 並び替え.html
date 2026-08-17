@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超・ひらがなパズル 1000 改訂版</title>
+    <style>
+        body { font-family: 'Hiragino Kaku Gothic ProN', sans-serif; text-align: center; background-color: #f8f9fa; margin: 0; padding: 20px; touch-action: manipulation; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); min-height: 550px; border: 6px solid #4fc3f7; }
+        .illustration { font-size: 80px; margin: 15px 0; min-height: 100px; }
+        .drop-zone { display: flex; justify-content: center; gap: 6px; margin: 15px 0; min-height: 50px; flex-wrap: wrap; }
+        .letter-slot { width: 42px; height: 42px; border: 2px solid #b3e5fc; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; background: #fff; }
+        .tiles-zone { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 15px; padding: 15px; background: #e1f5fe; border-radius: 15px; border: 2px dashed #81d4fa; }
+        .tile { width: 50px; height: 50px; background: #03a9f4; color: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; cursor: pointer; box-shadow: 0 4px #0288d1; }
+        .tile:active { transform: translateY(4px); box-shadow: 0 1px #0288d1; }
+        .success { color: #ff4081; font-weight: bold; font-size: 1.8em; margin: 10px 0; display: none; }
+        .btn { background: #66bb6a; color: white; border: none; padding: 12px 24px; border-radius: 50px; font-size: 18px; cursor: pointer; margin: 6px; box-shadow: 0 4px #43a047; }
+        .btn-diff { width: 260px; display: block; margin: 8px auto; text-align: center; }
+        #menu-screen, #difficulty-screen { display: block; }
+        #game-screen { display: none; }
+        .progress { color: #0288d1; font-weight: bold; font-size: 14px; }
+        small { display: block; font-size: 11px; margin-top: 2px; color: #555; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="menu-screen">
+        <h1>超・ひらがなパズル 1000</h1>
+        <p>なんもん あそぶ？</p>
+        <button class="btn" onclick="setCount(10)">10問</button>
+        <button class="btn" onclick="setCount(30)">30問</button>
+        <button class="btn" onclick="setCount(100)">100問</button>
+        <button class="btn" onclick="setCount(1000)">伝説の1000問</button>
+    </div>
+
+    <div id="difficulty-screen" style="display:none;">
+        <h1>むずかしさは？</h1>
+        <button class="btn btn-diff" onclick="startGame('practice')" style="background:#ce93d8;">🔰 れんしゅう<small>ならびかえなし。じゅんばんにおすだけ</small></button>
+        <button class="btn btn-diff" onclick="startGame('easy')" style="background:#a5d6a7;">やさしい<small>2〜3文字のみ</small></button>
+        <button class="btn btn-diff" onclick="startGame('normal')" style="background:#90caf9;">ふつう<small>2〜5文字</small></button>
+        <button class="btn btn-diff" onclick="startGame('hard')" style="background:#ffcc80;">むずかしい<small>6文字以上</small></button>
+        <button class="btn btn-diff" onclick="startGame('extra')" style="background:#ef5350;">とてもむずかしい<small>6文字以上＋ひっかけ</small></button>
+    </div>
+
+    <div id="game-screen">
+        <div class="progress" id="progress"></div>
+        <div class="illustration" id="target-emoji"></div>
+        <div class="drop-zone" id="drop-zone"></div>
+        <div class="tiles-zone" id="tiles-zone"></div>
+        <div id="message" class="success">✨ はなまる！ ✨</div>
+        <button id="next-btn" class="btn" style="display:none;" onclick="nextGame()">つぎへ</button>
+    </div>
+</div>
+
+<script>
+    const masterQuestions = [
+        // --- 2〜3文字 ---
+        {word:"いぬ", emoji:"🐶"}, {word:"ねこ", emoji:"🐱"}, {word:"うし", emoji:"🐮"}, {word:"とり", emoji:"🐦"}, {word:"うま", emoji:"🐴"},
+        {word:"すし", emoji:"🍣"}, {word:"たこ", emoji:"🐙"}, {word:"いか", emoji:"🦑"}, {word:"えび", emoji:"🍤"}, {word:"つき", emoji:"🌙"},
+        {word:"ほし", emoji:"⭐"}, {word:"ゆき", emoji:"❄️"}, {word:"はな", emoji:"🌸"}, {word:"なし", emoji:"🍐"}, {word:"くり", emoji:"🌰"},
+        {word:"かめ", emoji:"🐢"}, {word:"かに", emoji:"🦀"}, {word:"あり", emoji:"🐜"}, {word:"くつ", emoji:"👟"}, {word:"かさ", emoji:"☂️"},
+        {word:"ふね", emoji:"🚢"}, {word:"なす", emoji:"🍆"}, {word:"まめ", emoji:"🫛"}, {word:"あめ", emoji:"🍬"}, {word:"とい", emoji:"🚽"},
+        {word:"さら", emoji:"🍽️"}, {word:"はた", emoji:"🚩"}, {word:"きく", emoji:"🌼"}, {word:"くも", emoji:"☁️"}, {word:"うみ", emoji:"🌊"},
+        // --- 4〜5文字 ---
+        {word:"りんご", emoji:"🍎"}, {word:"みかん", emoji:"🍊"}, {word:"いちご", emoji:"🍓"}, {word:"すいか", emoji:"🍉"}, {word:"ばなな", emoji:"🍌"},
+        {word:"ぱんだ", emoji:"🐼"}, {word:"きりん", emoji:"🦒"}, {word:"らいおん", emoji:"🦁"}, {word:"こあら", emoji:"🐨"}, {word:"かえる", emoji:"🐸"},
+        {word:"くるま", emoji:"🚗"}, {word:"ばす", emoji:"🚌"}, {word:"でんしゃ", emoji:"🚃"}, {word:"ぴあの", emoji:"🎹"}, {word:"ぎたー", emoji:"🎸"},
+        {word:"ぼうし", emoji:"🧢"}, {word:"かばん", emoji:"🎒"}, {word:"たまご", emoji:"🥚"}, {word:"めろん", emoji:"🍈"}, {word:"はさみ", emoji:"✂️"},
+        {word:"とけい", emoji:"⌚"}, {word:"かめら", emoji:"📷"}, {word:"めがね", emoji:"👓"}, {word:"すまほ", emoji:"📱"}, {word:"てれび", emoji:"📺"},
+        // --- 6文字以上 ---
+        {word:"しんかんせん", emoji:"🚄"}, {word:"ひこうき", emoji:"✈️"}, {word:"ろけっと", emoji:"🚀"}, {word:"きゅうきゅうしゃ", emoji:"🚑"},
+        {word:"しょうぼうしゃ", emoji:"🚒"}, {word:"とうもろこし", emoji:"🌽"}, {word:"ひまわり", emoji:"🌻"}, {word:"ちゅーりっぷ", emoji:"🌷"},
+        {word:"そふとくりーむ", emoji:"🍦"}, {word:"はんばーぐ", emoji:"🍔"}, {word:"さつまいも", emoji:"🍠"}, {word:"かぼちゃ", emoji:"🎃"},
+        {word:"ぶろっこりー", emoji:"🥦"}, {word:"おむらいす", emoji:"🍳"}, {word:"すぱげってぃ", emoji:"🍝"}, {word:"ふらみんご", emoji:"🦩"},
+        {word:"へりこぷたー", emoji:"🚁"}, {word:"かんらんしゃ", emoji:"🎡"}, {word:"すべりだい", emoji:"🛝"}, {word:"おほしさま", emoji:"🌟"},
+        {word:"ゆきだるま", emoji:"⛄"}, {word:"くりすますつりー", emoji:"🎄"}, {word:"じゃがいも", emoji:"🥔"}, {word:"じどうはんばいき", emoji:"🧃"}
+    ];
+
+    let gameQuestions = [];
+    let currentIdx = 0;
+    let answerArray = [];
+    let selectedCount = 10;
+    let difficulty = 'easy';
+
+    function setCount(count) {
+        selectedCount = count;
+        document.getElementById("menu-screen").style.display = "none";
+        document.getElementById("difficulty-screen").style.display = "block";
+    }
+
+    function startGame(diff) {
+        difficulty = diff;
+        let filtered = [];
+
+        // 文字数制限を厳密に設定
+        if (diff === 'practice') {
+            filtered = masterQuestions.filter(q => q.word.length <= 4);
+        } else if (diff === 'easy') {
+            filtered = masterQuestions.filter(q => q.word.length >= 2 && q.word.length <= 3); // 2~3文字
+        } else if (diff === 'normal') {
+            filtered = masterQuestions.filter(q => q.word.length >= 2 && q.word.length <= 5); // 2~5文字
+        } else {
+            filtered = masterQuestions.filter(q => q.word.length >= 6); // 6文字以上
+        }
+
+        let pool = [...filtered];
+        while(pool.length < selectedCount && pool.length > 0) {
+            pool = pool.concat(filtered);
+        }
+        
+        gameQuestions = pool.sort(() => Math.random() - 0.5).slice(0, selectedCount);
+        currentIdx = 0;
+        document.getElementById("difficulty-screen").style.display = "none";
+        document.getElementById("game-screen").style.display = "block";
+        initQuestion();
+    }
+
+    function initQuestion() {
+        const q = gameQuestions[currentIdx];
+        document.getElementById("progress").textContent = `${currentIdx + 1} / ${gameQuestions.length} 問目`;
+        document.getElementById("target-emoji").textContent = q.emoji;
+        document.getElementById("message").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+        
+        const dropZone = document.getElementById("drop-zone");
+        dropZone.innerHTML = "";
+        answerArray = [];
+        for (let i = 0; i < q.word.length; i++) {
+            const slot = document.createElement("div");
+            slot.className = "letter-slot";
+            dropZone.appendChild(slot);
+        }
+
+        const tilesZone = document.getElementById("tiles-zone");
+        tilesZone.innerHTML = "";
+        let letters = q.word.split("");
+        
+        // シャッフルの制御
+        if (difficulty !== 'practice') {
+            letters.sort(() => Math.random() - 0.5);
+        }
+
+        // ひっかけ追加
+        if (difficulty === 'extra') {
+            const extraPool = "あいうえおかきくけこさしすせそなにぬねのはひふへほまみむめもやゆよらりるれろわ".split("");
+            for(let i=0; i<3; i++) {
+                letters.push(extraPool[Math.floor(Math.random() * extraPool.length)]);
+            }
+            letters.sort(() => Math.random() - 0.5);
+        }
+        
+        letters.forEach((char) => {
+            const tile = document.createElement("div");
+            tile.className = "tile";
+            tile.textContent = char;
+            tile.onclick = () => {
+                const slots = document.getElementsByClassName("letter-slot");
+                if (answerArray.length < q.word.length) {
+                    const nextCorrectChar = q.word[answerArray.length];
+                    if (char === nextCorrectChar) {
+                        slots[answerArray.length].textContent = char;
+                        answerArray.push(char);
+                        tile.style.visibility = "hidden";
+                        if (answerArray.length === q.word.length) {
+                            document.getElementById("message").style.display = "block";
+                            document.getElementById("next-btn").style.display = "inline-block";
+                        }
+                    } else if (difficulty !== 'practice') {
+                        // 練習モード以外で間違えたら警告
+                        alert("ちがうよ！");
+                    }
+                }
+            };
+            tilesZone.appendChild(tile);
+        });
+    }
+
+    function nextGame() {
+        currentIdx++;
+        if (currentIdx < gameQuestions.length) {
+            initQuestion();
+        } else {
+            alert("クリア！");
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
